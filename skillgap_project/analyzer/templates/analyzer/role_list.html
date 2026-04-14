@@ -1,0 +1,78 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Job Roles - Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>🏢 All Job Roles</h1>
+    <p class="lead">Browse all available job roles across companies with their required skills.</p>
+
+    {% if job_roles %}
+    <div class="row">
+        {% for role in job_roles %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-briefcase"></i> {{ role.title }}
+                    </h5>
+                    <h6 class="text-primary">{{ role.company.name }} ({{ role.company.code }})</h6>
+                    <p class="card-text">{{ role.description|truncatewords:15 }}</p>
+                    
+                    <div class="mb-2">
+                        <strong>Required Skills:</strong><br>
+                        {% for jr_skill in role.required_skills.all|slice:":5" %}
+                            <span class="badge badge-{{ jr_skill.proficiency_level|lower }} mr-1 mb-1">
+                                {{ jr_skill.skill.name }}
+                                {% if jr_skill.is_mandatory %}<i class="fas fa-star text-warning ml-1"></i>{% endif %}
+                            </span>
+                        {% empty %}
+                            <em>No skills defined</em>
+                        {% endfor %}
+                        {% if role.required_skills.count > 5 %}<small>(+{{ role.required_skills.count|add:-5 }} more)</small>{% endif %}
+                    </div>
+                    
+                    <div class="role-meta small text-muted">
+                        <i class="fas fa-clock"></i> {{ role.required_experience|default:"Fresher" }} exp • 
+                        <i class="fas fa-rupee-sign"></i> {{ role.salary_range }}
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a href="{% url 'analyzer:company_detail' role.company.id %}" class="btn btn-outline-primary btn-sm">
+                        View Company Roles
+                    </a>
+                    <a href="{% url 'analyzer:select_role' %}" class="btn btn-primary btn-sm">
+                        Analyze Match
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <h4>No job roles available</h4>
+        <p>Admin needs to add companies, roles, and skills first via <a href="/admin/">Django Admin</a>.</p>
+    </div>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{% url 'analyzer:company_list' %}" class="btn btn-secondary">
+            <i class="fas fa-building"></i> Browse Companies
+        </a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'analyzer:dashboard' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-tachometer-alt"></i> Dashboard
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.badge-basic { background-color: #6c757d; }
+.badge-intermediate { background-color: #007bff; color: white; }
+.badge-expert { background-color: #28a745; color: white; }
+.card { transition: transform 0.2s; }
+.card:hover { transform: translateY(-2px); }
+</style>
+{% endblock %}

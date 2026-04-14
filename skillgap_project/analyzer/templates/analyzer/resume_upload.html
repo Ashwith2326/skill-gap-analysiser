@@ -1,0 +1,213 @@
+{% extends "analyzer/base.html" %}
+{% load static %}
+
+{% block title %}Resume Upload & Analysis | Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2><i class="fas fa-file-pdf"></i> Resume Upload & Analysis</h2>
+            <p class="text-muted">Upload your resume to extract skills and match with job requirements</p>
+        </div>
+        <div class="col-md-4 text-right">
+            <a href="{% url 'analyzer:dashboard' %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="row mb-4">
+        <div class="col-md-12">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Two Options: PDF Upload or Manual -->
+        <div class="col-md-6">
+            <div class="row g-4 mb-4">
+                <!-- PDF Upload Card -->
+                <div class="col-12">
+                    <div class="card shadow-sm border-start-primary border-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-file-pdf"></i> Upload PDF Resume</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                {{ form.non_field_errors }}
+                                
+                                <!-- File Upload Area -->
+                                <div class="upload-area border-2 border-dashed p-5 text-center rounded mb-3{% if form.resume_file.errors %} border-danger{% endif %}">
+                                    <div>
+                                        <i class="fas fa-file-pdf fa-3x text-muted mb-3"></i>
+                                        <button type="button" class="btn btn-outline-primary mb-3" onclick="document.getElementById('id_resume_file').click();">
+                                            <i class="fas fa-folder-open"></i> Choose Resume File
+                                        </button>
+                                    </div>
+                                {{ form.resume_file.errors }}
+                                <div style="display: none;">{{ form.resume_file }}</div>
+
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-lg w-100">
+                                    <i class="fas fa-upload"></i> Upload & Analyze
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add placeholder text for UX -->
+                <p class="text-muted mb-0">Click here or drag & drop your PDF resume</p>
+
+            </div>
+        </div>
+
+        <!-- Previous Resumes -->
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-history"></i> Previous Resumes</h5>
+                </div>
+                <div class="card-body">
+                    {% if previous_resumes|length > 0 %}
+                        <div class="list-group list-group-flush">
+                            {% for resume in previous_resumes %}
+                            <a href="{% url 'analyzer:resume_analysis' resume.id %}" 
+                               class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            <i class="fas fa-file-pdf"></i> 
+                                            Resume_{{ resume.upload_date|date:"M_d_Y" }}
+                                        </h6>
+                                        <small class="text-muted">
+                                            Uploaded: {{ resume.upload_date|date:"M d, Y H:i" }}
+                                        </small>
+                                    </div>
+                                    <div>
+                                        {% if resume.processed %}
+                                            <span class="badge badge-success">
+                                                <i class="fas fa-check"></i> Processed
+                                            </span>
+                                        {% else %}
+                                            <span class="badge badge-warning">
+                                                <i class="fas fa-clock"></i> Processing
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-muted">No resumes uploaded yet</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tips Section -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card bg-light border-0">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-lightbulb"></i> Tips for Better Analysis</h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p class="small">
+                                <strong>✓ List Skills Clearly</strong><br>
+                                Make sure your skills are mentioned in a dedicated section
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p class="small">
+                                <strong>✓ Use Standard Format</strong><br>
+                                Write skill names consistently (e.g., Python, Django, SQL)
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p class="small">
+                                <strong>✓ Mention Technologies</strong><br>
+                                Include frameworks, tools, and databases in your experience
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .upload-area {
+        border-width: 2px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .upload-area:hover {
+        border-color: #007bff;
+        background-color: #f8f9fa;
+    }
+    
+    .upload-area input[type="file"] {
+        cursor: pointer;
+    }
+</style>
+
+<script>
+    // Drag and drop functionality
+    const uploadArea = document.querySelector('.upload-area');
+    const fileInput = document.getElementById('resume_file');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, () => {
+            uploadArea.style.borderColor = '#007bff';
+            uploadArea.style.backgroundColor = '#e7f3ff';
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, () => {
+            uploadArea.style.borderColor = '#ccc';
+            uploadArea.style.backgroundColor = 'transparent';
+        });
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        fileInput.files = files;
+    });
+
+    uploadArea.addEventListener('click', () => {
+        fileInput.click();
+    });
+</script>
+{% endblock %}

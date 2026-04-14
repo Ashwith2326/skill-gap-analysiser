@@ -1,0 +1,103 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Manual Skill Gap Analysis{% endblock %}
+
+{% block content %}
+<div class="manual-analysis">
+    <h1>🔍 Manual Skill Gap Analysis</h1>
+    <p>Enter your details to get personalized career gap report following exact format.</p>
+    
+    <form method="post" class="analysis-form">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Graduation Year:</label>
+            <input type="number" name="graduation_year" class="form-control" min="2000" max="2030" value="{{ request.POST.graduation_year|default:2022 }}" required>
+        </div>
+        <div class="form-group">
+            <label>Current Year:</label>
+            <input type="number" name="current_year" class="form-control" min="2000" max="2030" value="{{ request.POST.current_year|default:2024 }}" required>
+        </div>
+        <div class="form-group">
+            <label>Current Skills (comma-separated):</label>
+            <input type="text" name="current_skills" class="form-control" placeholder="Python, HTML, CSS, Git" value="{{ request.POST.current_skills|default:'' }}" required>
+        </div>
+        <div class="form-group">
+            <label>College Skills (comma-separated):</label>
+            <input type="text" name="college_skills" class="form-control" placeholder="C++, Java, Data Structures" value="{{ request.POST.college_skills|default:'' }}" required>
+        </div>
+        <div class="form-group">
+            <label>Target Role:</label>
+            <input type="text" name="target_role" class="form-control" placeholder="Software Engineer, Frontend Developer" value="{{ request.POST.target_role|default:'Software Engineer' }}" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-large">Generate Report</button>
+    </form>
+
+    {% if result %}
+    <div class="result-container mt-5">
+        <h2>📊 Your Career Gap Analysis Report</h2>
+        
+        <section class="report-section">
+            <h3>1. Career Gap</h3>
+            <div class="gap-badge">{{ result.career_gap }}</div>
+        </section>
+        
+        <section class="report-section">
+            <h3>2. Skill Summary</h3>
+            <p>{{ result.skill_summary|linebreaks }}</p>
+        </section>
+        
+        <section class="report-section">
+            <h3>3. Matching Skills</h3>
+            <ul>{% for skill in result.matching_skills %}<li>{{ skill }}</li>{% endfor %}</ul>
+        </section>
+        
+        <section class="report-section">
+            <h3>4. Missing Skills <span class="badge badge-danger">{{ result.missing_skills|length }}</span></h3>
+            <ul>{% for skill in result.missing_skills %}<li class="missing-skill">{{ skill }}</li>{% endfor %}</ul>
+        </section>
+        
+        <section class="report-section">
+            <h3>5. Skill Gap Analysis</h3>
+            <p>{{ result.skill_gap_analysis|linebreaks }}</p>
+        </section>
+        
+        <section class="report-section">
+            <h3>6. Recommended Skills to Learn</h3>
+            {% for category, skills in result.recommended_skills.items %}
+                <h4>{{ category }}:</h4>
+                <ul>{% for skill in skills %}<li>{{ skill }}</li>{% endfor %}</ul>
+            {% endfor %}
+        </section>
+        
+        <section class="report-section">
+            <h3>7. Suggested Job Roles</h3>
+            <ul>{% for role in result.suggested_job_roles %}<li>{{ role }}</li>{% endfor %}</ul>
+        </section>
+        
+        <section class="report-section">
+            <h3>8. Simple Learning Plan</h3>
+            {% for weeks, tasks in result.learning_plan.items %}
+                <div class="week-plan">{{ weeks }}: {{ tasks }}</div>
+            {% endfor %}
+        </section>
+        
+        <section class="report-section highlight">
+            <h3>9. Final Advice</h3>
+            <blockquote>{{ result.final_advice }}</blockquote>
+        </section>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.manual-analysis { max-width: 800px; margin: 0 auto; padding: 20px; }
+.analysis-form .form-group { margin-bottom: 20px; }
+.btn-large { padding: 15px 30px; font-size: 1.2em; }
+.result-container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+.report-section { margin: 30px 0; padding: 20px; border-left: 5px solid #007bff; background: #f8f9fa; border-radius: 8px; }
+.gap-badge { background: linear-gradient(135deg, #ff6b6b, #ee5a52); color: white; padding: 15px 25px; font-size: 1.8em; font-weight: bold; border-radius: 50px; display: inline-block; }
+.missing-skill { color: #dc3545; font-weight: 500; }
+.week-plan { background: #e3f2fd; padding: 10px; margin: 8px 0; border-radius: 5px; border-left: 4px solid #2196f3; }
+.highlight blockquote { font-size: 1.3em; font-style: italic; color: #2c3e50; border-left: 5px solid #27ae60; padding-left: 20px; margin: 0; }
+</style>
+{% endblock %}

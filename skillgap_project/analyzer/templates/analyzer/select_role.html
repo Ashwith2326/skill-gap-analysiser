@@ -1,0 +1,309 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Select Role - Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="role-selection-container">
+    <!-- Header -->
+    <div class="page-header">
+        <h1>🏢 Select Company & Role</h1>
+        <p>Choose the position you want to analyze your skills against</p>
+    </div>
+
+    <!-- Role Selection Form -->
+    <form method="POST" id="roleForm">
+        {% csrf_token %}
+
+        <div class="companies-grid">
+            {% for company in companies %}
+                <div class="company-card">
+                    <div class="company-header">
+                        <h2><a href="{% url 'analyzer:company_detail' company.id %}">{{ company.name }}</a></h2>
+                        <span class="company-code">{{ company.code }}</span>
+                        <a href="{% url 'analyzer:company_detail' company.id %}" class="btn btn-sm btn-outline-info ml-2">View Skills</a>
+                    </div>
+                    
+                    <p class="company-description">{{ company.description|truncatewords:20 }}</p>
+                    
+                    <div class="company-info">
+                        <p><strong>HQ:</strong> {{ company.headquarters }}</p>
+                        <p><strong>Est.:</strong> {{ company.established_year }}</p>
+                    </div>
+
+                    <!-- Job Roles for this company -->
+                    <div class="roles-list">
+                        <h3>Available Positions:</h3>
+                        {% if company.job_roles.all %}
+                            <div class="roles">
+                                {% for role in company.job_roles.all %}
+                                    <div class="role-option">
+                                        <input type="radio" 
+                                               id="role_{{ role.id }}" 
+                                               name="job_role" 
+                                               value="{{ role.id }}"
+                                               required>
+                                        <label for="role_{{ role.id }}" class="role-label">
+                                            <div class="role-title">{{ role.title }}</div>
+                                            <div class="role-details">
+                                                <span class="salary">💰 {{ role.salary_range }}</span>
+                                                <span class="experience">📊 {{ role.get_required_experience_display }}</span>
+                                            </div>
+                                            <div class="role-description">{{ role.description|truncatewords:15 }}</div>
+                                            <button class="btn btn-sm btn-outline-primary view-skills-btn mt-2" data-role-id="{{ role.id }}">
+                                                👁️ View Required Skills
+                                            </button>
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="no-roles">No roles available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="no-data">
+                    <p>📭 No companies available yet. Please contact admin.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+
+        <!-- Company Type Selector -->
+        <div class="company-type-selector">
+            {{ company_type_form.company_type.label_tag }}
+            {{ company_type_form.company_type }}
+            {% if company_type_form.company_type.errors %}
+                <div class="error">{{ company_type_form.company_type.errors }}</div>
+            {% endif %}
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-large">
+                🚀 Get Detailed Career Breakdown ➜
+            </button>
+        </div>
+
+    </form>
+</div>
+
+<style>
+    .role-selection-container {
+        padding: 20px 0;
+    }
+
+    .companies-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+        gap: 25px;
+        margin: 30px 0;
+    }
+
+    .company-card {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 25px;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .company-card:hover {
+        border-color: #007bff;
+        box-shadow: 0 4px 12px rgba(0,123,255,0.2);
+    }
+
+    .company-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .company-header h2 {
+        margin: 0;
+        font-size: 1.5em;
+    }
+
+    .company-code {
+        background: #007bff;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-weight: bold;
+        font-size: 0.9em;
+    }
+
+    .company-info {
+        font-size: 0.9em;
+        color: #666;
+        margin: 10px 0;
+    }
+
+    .company-info p {
+        margin: 5px 0;
+    }
+
+    .roles-list {
+        margin-top: 20px;
+    }
+
+    .roles-list h3 {
+        margin: 15px 0 10px;
+        font-size: 1em;
+        color: #333;
+    }
+
+    .roles {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .role-option {
+        display: none;  /* Hidden by default */
+    }
+
+    .role-option input[type="radio"] {
+        display: none;
+    }
+
+    .role-option input[type="radio"] + .role-label {
+        display: block;
+        padding: 12px;
+        background: #f5f5f5;
+        border: 2px solid transparent;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .role-option input[type="radio"]:checked + .role-label {
+        background: #e7f3ff;
+        border-color: #007bff;
+        box-shadow: inset 0 0 0 3px #e7f3ff;
+    }
+
+    .role-label {
+        margin: 0;
+    }
+
+    .role-title {
+        font-weight: bold;
+        color: #000;
+        margin-bottom: 5px;
+    }
+
+    .role-details {
+        display: flex;
+        gap: 15px;
+        font-size: 0.85em;
+        color: #666;
+        margin-bottom: 8px;
+    }
+
+    .role-description {
+        font-size: 0.85em;
+        color: #555;
+        line-height: 1.4;
+    }
+
+    /* Show role options for first company or selected company */
+    .company-card:first-child .role-option,
+    .company-card:has(input:checked) .role-option {
+        display: block;
+    }
+
+    .form-actions {
+        text-align: center;
+        margin: 40px 0;
+    }
+
+    .no-data {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 40px;
+        background: #f9f9f9;
+        border-radius: 10px;
+    }
+
+    .view-skills-btn {
+        width: 100%;
+        font-size: 0.85em;
+        padding: 6px 12px;
+    }
+</style>
+
+<!-- Skills Preview Modal -->
+{% include 'analyzer/role_skills_preview.html' %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('skillsModal');
+    const closeBtn = document.querySelector('.close-modal');
+    const viewBtns = document.querySelectorAll('.view-skills-btn');
+
+    // Open modal with AJAX skills data
+    viewBtns.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const roleId = this.dataset.roleId;
+            const roleTitle = this.closest('.role-label').querySelector('.role-title').textContent;
+
+            // Show loading
+            document.getElementById('modalRoleTitle').textContent = 'Loading skills...';
+            document.getElementById('totalSkills').textContent = '0';
+            document.getElementById('skillsList').innerHTML = '<p>Loading required skills...</p>';
+            modal.style.display = 'block';
+
+            // AJAX fetch skills
+            fetch(`/analyzer/api/role-skills/${roleId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('modalRoleTitle').textContent = `${roleTitle} (${data.company})`;
+                        document.getElementById('totalSkills').textContent = data.total;
+
+                        // Group skills by must-have / good-to-have (matching output format)
+                        const mustHave = data.skills.filter(s => s.mandatory).slice(0, 8);
+                        const goodToHave = data.skills.filter(s => !s.mandatory).slice(0, 5);
+                        const toolsTech = data.skills.filter(s => !s.category.includes('Soft') && s.category !== 'SoftSkills');
+                        const softSkills = data.skills.filter(s => s.category === 'SoftSkills');
+
+                        let html = `
+                            <div class="section">
+                                <h4>1. Must-Have Technical Skills</h4>
+                                <ul>${mustHave.map(s => `<li>${s.name} (${s.proficiency}) ⭐</li>`).join('')}</ul>
+                            </div>
+                            <div class="section">
+                                <h4>2. Good-to-Have Skills</h4>
+                                <ul>${goodToHave.map(s => `<li>${s.name} (${s.proficiency})</li>`).join('')}</ul>
+                            </div>
+                        `;
+                        if (toolsTech.length) {
+                            html += `<div class="section"><h4>3. Tools & Technologies</h4><ul>${toolsTech.slice(0,10).map(s => `<li>${s.name}</li>`).join('')}</ul></div>`;
+                        }
+                        if (softSkills.length) {
+                            html += `<div class="section"><h4>4. Soft Skills</h4><ul>${softSkills.map(s => `<li>${s.name}</li>`).join('')}</ul></div>`;
+                        }
+
+                        document.getElementById('skillsList').innerHTML = html;
+                    } else {
+                        document.getElementById('skillsList').innerHTML = `<p>Error: ${data.error}</p>`;
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('skillsList').innerHTML = '<p>Error loading skills. Please try again.</p>';
+                });
+        });
+    });
+
+    // Close modal
+    closeBtn.addEventListener('click', () => modal.style.display = 'none');
+    window.addEventListener('click', (e) => {
+        if (e.target === modal) modal.style.display = 'none';
+    });
+});
+</script>
+{% endblock %}

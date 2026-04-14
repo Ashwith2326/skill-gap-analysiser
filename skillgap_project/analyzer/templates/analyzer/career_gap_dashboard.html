@@ -1,0 +1,235 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Career Gap Analysis Report - Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="career-gap-dashboard">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <h1><i class="fas fa-clock"></i> 📋 Complete Career Gap Analysis Report</h1>
+        <p>Personalized analysis based on your graduation year and current industry trends</p>
+    </div>
+
+    <!-- Main Metrics Cards -->
+    <div class="metrics-grid">
+        <div class="metric-card warning">
+            <div class="metric-icon">⏳</div>
+            <div class="metric-value">{{ gap_report.years_since_graduation }} Years</div>
+            <div class="metric-label">Since Graduation ({{ gap_report.graduation_year }})</div>
+        </div>
+        <div class="metric-card warning">
+            <div class="metric-icon">📉</div>
+            <div class="metric-value">{{ gap_report.estimated_skill_degradation|floatformat:0 }}%</div>
+            <div class="metric-label">Skill Degradation</div>
+        </div>
+        <div class="metric-card success">
+            <div class="metric-icon">📊</div>
+            <div class="metric-value">{{ gap_report.readiness_score|floatformat:0 }}%</div>
+            <div class="metric-label">Readiness Score</div>
+        </div>
+        <div class="metric-card info">
+            <div class="metric-icon">{{ gap_report.risk_assessment.icon|default:"⚠️" }}</div>
+            <div class="metric-value">{{ gap_report.risk_assessment.level|default:"Low" }}</div>
+            <div class="metric-label">Risk Level</div>
+        </div>
+    </div>
+
+    <!-- THE COMPLETE 7-SECTION REPORT -->
+    <div class="structured-report">
+        <div class="print-header">
+            <h2>📋 Career Gap Analysis Report</h2>
+            <p><strong>Generated:</strong> 2024 | <strong>Gap:</strong> 0 years | <strong>Score:</strong> 0%</p>
+        </div>
+
+        <!-- 1. Career Gap -->
+        <div class="report-section">
+            <h3>1. Career Gap</h3>
+            <div class="highlight-box danger">
+            <h4>{{ gap_report.career_gap|default:"Career data ready" }}</h4>
+                <p><strong>Readiness Score:</strong> <span class="score-badge">{{ gap_report.readiness_score|floatformat:0 }}%</span> 
+                ({{ gap_report.recommended_path|default:"Standard Path" }})</p>
+            </div>
+        </div>
+
+        <!-- 2. Impact of Career Gap -->
+        <div class="report-section">
+            <h3>2. Impact of Career Gap</h3>
+            <div class="impact-box">
+                {{ gap_report.impact|default:"Your career gap analysis is ready! Update your graduation year in profile for accurate assessment." }}
+            </div>
+        </div>
+
+        <!-- 3. Skills Required for MNC Jobs -->
+        <div class="report-section">
+            <h3>3. Skills Required for MNC Jobs</h3>
+            <ul class="skills-list mnc-skills">
+                {% for skill in gap_report.mnc_skills %}
+                    <li>{{ skill }}</li>
+                {% empty %}
+                    <li>No MNC skills data available</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- 4. Skills Required for Product-Based Companies -->
+        <div class="report-section">
+            <h3>4. Skills Required for Product-Based Companies</h3>
+            <ul class="skills-list product-skills">
+                {% for skill in gap_report.product_skills %}
+                    <li>{{ skill }}</li>
+                {% empty %}
+                    <li>No Product company skills data available</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- 5. Recommended Skills to Learn (6-8 skills) -->
+        <div class="report-section">
+            <h3>5. Recommended Skills to Learn</h3>
+            <p><em><strong>Top 3 Priority:</strong> {{ gap_report.top_3_skills|join:", "|default:"None" }}</em></p>
+            {% for group_name, skills_list in gap_report.recommended_skills.items %}
+                <div class="skill-group">
+                    <h4>{{ group_name }}</h4>
+                    <ul class="skills-list">
+                        {% for skill in skills_list %}
+                            <li>{{ skill }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% empty %}
+                <p>Generic recommendations: DSA, Python, System Design, Git, SQL</p>
+            {% endfor %}
+        </div>
+
+        <!-- 6. Simple Learning Plan -->
+        <div class="report-section">
+            <h3>6. Simple Learning Plan</h3>
+            <div class="learning-steps">
+                {% for step_name, step_desc in gap_report.learning_plan.items %}
+                    <div class="step-item">
+                        <span class="step-number">{{ forloop.counter }}</span>
+                        <div>{{ step_desc }}</div>
+                    </div>
+                {% empty %}
+                    <p>Update your graduation year and skills for personalized plan.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 7. Final Advice -->
+        <div class="report-section final-advice-section">
+            <h3>7. Final Advice</h3>
+                <blockquote class="final-advice">
+                {{ gap_report.final_advice|default:"Companies hire skills, not timelines" }}
+            </blockquote>
+            <div class="motivation-cards">
+                <div class="motivation-card">
+                    <i class="fas fa-rocket"></i>
+                    <p>Companies hire skills, not timelines</p>
+                </div>
+                <div class="motivation-card">
+                    <i class="fas fa-clock"></i>
+                    <p>Consistency > Intensity</p>
+                </div>
+                <div class="motivation-card">
+                    <i class="fas fa-trophy"></i>
+                    <p>Start today!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-section">
+        <a href="{% url 'analyzer:dashboard' %}" class="btn btn-primary">
+            <i class="fas fa-edit"></i> Update My Skills
+        </a>
+        <a href="{% url 'analyzer:select_role' %}" class="btn btn-success">
+            <i class="fas fa-search"></i> Find Matching Roles
+        </a>
+        <a href="{% url 'analyzer:study_plans_list' %}" class="btn btn-info">
+            <i class="fas fa-calendar-check"></i> Create Study Plan
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="fas fa-print"></i> Print Report
+        </button>
+    </div>
+    </div>
+
+{% endblock %}
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Simple static charts (data from template context)
+    // Charts disabled - no data available
+
+    function createCanvas(id) {
+        const canvas = document.createElement('canvas');
+        canvas.id = id;
+        canvas.height = 300;
+        document.querySelector('.charts-section').appendChild(canvas);
+        return canvas;
+    }
+</script>
+
+<style>
+.career-gap-dashboard { max-width: 1200px; margin: 0 auto; padding: 20px; }
+.dashboard-header { text-align: center; margin: 40px 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px; border-radius: 20px; }
+.dashboard-header h1 { margin: 0; font-size: 2.5em; }
+
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin: 40px 0; }
+.metric-card { padding: 30px; border-radius: 15px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.1); transition: transform 0.3s; }
+.metric-card:hover { transform: translateY(-5px); }
+.metric-icon { font-size: 3.5em; margin-bottom: 15px; }
+.metric-value { font-size: 2.8em; font-weight: bold; margin: 10px 0; }
+.metric-label { color: #666; font-size: 1.1em; }
+.metric-card.warning  { background: linear-gradient(135deg, #fff3cd, #ffeaa7); }
+.metric-card.danger   { background: linear-gradient(135deg, #f8d7da, #f5c2c7); }
+.metric-card.success  { background: linear-gradient(135deg, #d4edda, #c3e6cb); }
+.metric-card.info     { background: linear-gradient(135deg, #d1ecf1, #bee5eb); }
+.score-badge { background: #28a745; color: white; padding: 8px 16px; border-radius: 25px; font-weight: bold; }
+
+.structured-report { background: white; margin: 40px 0; padding: 40px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+.print-header { border-bottom: 3px solid #007bff; padding-bottom: 20px; margin-bottom: 30px; }
+.report-section { margin-bottom: 40px; padding: 25px; background: #f8f9fa; border-radius: 12px; border-left: 5px solid #007bff; }
+.report-section h3 { margin-top: 0; color: #333; font-size: 1.6em; }
+.highlight-box { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; padding: 25px; border-radius: 12px; text-align: center; }
+.impact-box { background: #e8f4fd; padding: 25px; border-radius: 12px; border-left: 5px solid #17a2b8; }
+.skills-list { list-style: none; padding: 0; }
+.skills-list li { background: white; margin: 8px 0; padding: 12px 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #28a745; }
+.mnc-skills li { border-left-color: #17a2b8; }
+.product-skills li { border-left-color: #007bff; }
+.skill-group { margin: 25px 0; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.skill-group h4 { color: #495057; border-bottom: 2px solid #dee2e6; padding-bottom: 10px; }
+.learning-steps { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 25px; border-radius: 12px; }
+.step-item { display: flex; align-items: flex-start; margin: 15px 0; padding: 15px; background: rgba(255,255,255,0.2); border-radius: 10px; }
+.step-number { font-size: 1.5em; font-weight: bold; margin-right: 15px; background: rgba(255,255,255,0.3); padding: 5px 10px; border-radius: 50%; min-width: 40px; text-align: center; }
+.final-advice-section { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); }
+.final-advice { font-size: 1.3em; font-style: italic; border-left: 5px solid #ff6b6b; padding-left: 25px; margin: 20px 0; }
+.motivation-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 30px; }
+.motivation-card { text-align: center; padding: 25px; background: white; border-radius: 15px; box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+.motivation-card i { font-size: 3em; color: #007bff; margin-bottom: 15px; }
+.motivation-card p { font-size: 1.1em; font-weight: 500; margin: 0; }
+
+.action-section { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin: 50px 0; }
+.btn { padding: 15px 30px; border-radius: 50px; text-decoration: none; font-weight: 600; font-size: 1.1em; transition: all 0.3s; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+.btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+.btn-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+.btn-info { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+.btn-secondary { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333; }
+
+@media print {
+    .dashboard-header, .action-section, .metrics-grid { display: none !important; }
+    .structured-report { box-shadow: none; margin: 0; padding: 20px; }
+    .report-section { break-inside: avoid; page-break-inside: avoid; }
+    .btn { display: none; }
+}
+
+@media (max-width: 768px) {
+    .metrics-grid, .motivation-cards { grid-template-columns: 1fr; }
+    .action-section { flex-direction: column; align-items: center; }
+    .step-item { flex-direction: column; text-align: center; }
+    .structured-report { padding: 20px; margin: 20px 0; }
+}
+

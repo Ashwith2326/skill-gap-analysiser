@@ -1,0 +1,389 @@
+{% extends "analyzer/base.html" %}
+{% load static %}
+
+{% block title %}Resume Analysis - Career Coach Review | Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2><i class="fas fa-clipboard-list"></i> Resume Review & Career Coaching</h2>
+            <p class="text-muted">Detailed analysis by expert resume reviewer</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'analyzer:resume_upload' %}" class="btn btn-outline-primary">
+                <i class="fas fa-upload"></i> New Resume
+            </a>
+            <a href="{% url 'analyzer:dashboard' %}" class="btn btn-outline-secondary ms-2">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    {% if resume %}
+    <!-- Quick Summary Card -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow border-0">
+                <div class="card-body text-center">
+                    <div class="row align-items-center">
+                        <div class="col-md-3">
+                            <h3 class="text-primary mb-1">{{ review_data.num_skills|default:0 }}</h3>
+                            <small class="text-muted">Skills Detected</small>
+                        </div>
+                        <div class="col-md-3">
+                            <h5 class="text-capitalize">{{ review_data.detected_field|default:"General" }}</h5>
+                            <small class="text-muted">Field</small>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="badge fs-5 mb-2 bg-gradient-{% if review_data.overall_rating|slice:":4"|lower == 'good' %}success{% elif review_data.overall_rating|slice:":6"|lower == 'average' %}warning{% else %}danger{% endif %}" style="font-size: 1.25rem; padding: 0.75rem 1.5rem;">
+                                {{ review_data.overall_rating|default:"Not Rated" }}
+                            </div>
+                            <div class="text-muted">
+                                {{ review_data.job_ready|yesno:"Job Ready,Needs Work"|default:"Pending" }}
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Full 12-Section Career Analysis -->
+    <div class="analysis-sections">
+        {% if review_data %}
+        
+        <!-- 1. Overall Resume Rating -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-star"></i> 1. Overall Resume Rating</h4>
+            </div>
+            <div class="card-body">
+                <h3 class="mb-0">{{ review_data.overall_rating|default:"Not Rated" }}</h3>
+            </div>
+
+        </div>
+        
+        <!-- 2. Career Gap Analysis -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-calendar-times"></i> 2. Career Gap Analysis</h5>
+            </div>
+            <div class="card-body">
+                <h4 class="fw-bold text-warning mb-3">{{ review_data.career_gap|default:"No Gap Data" }}</h4>
+                {% with gap_years=review_data.gap_years|default:0 %}
+                    <p class="lead">This gap has <strong>{% if gap_years <= 1 %}minimal{% elif gap_years <= 3 %}moderate{% else %}significant{% endif %}</strong> impact on opportunities.</p>
+                {% endwith %}
+            </div>
+        </div>
+        
+        <!-- 3. Resume Summary -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-file-alt"></i> 3. Resume Summary</h5>
+            </div>
+            <div class="card-body">
+                {{ review_data.summary|default:"No summary available" }}
+            </div>
+        </div>
+        
+        <!-- 4 & 5. Strengths & Weaknesses -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card shadow h-100">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="fas fa-thumbs-up"></i> 4. Strengths</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            {% for strength in review_data.strengths|default:"" %}
+                            <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>{{ strength }}</li>
+                            {% empty %}
+                            <li class="text-muted">Strengths will appear here</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow h-100">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> 5. Weaknesses</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            {% for weakness in review_data.weaknesses|default:"" %}
+                            <li class="mb-2"><i class="fas fa-times-circle text-warning me-2"></i>{{ weakness }}</li>
+                            {% empty %}
+                            <li class="text-muted">No major weaknesses</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 6. Skill Gap Analysis -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card shadow">
+                    <div class="card-header bg-secondary text-white">
+                        <h5><i class="fas fa-chart-line"></i> 6. Missing Technical Skills</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            {% for skill in review_data.missing_tech_skills|default:"" %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ skill }}
+                                <span class="badge bg-danger rounded-pill">High Priority</span>
+                            </li>
+                            {% empty %}
+                            <li class="list-group-item text-muted">All key tech skills present</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card shadow">
+                    <div class="card-header bg-light text-dark">
+                        <h5><i class="fas fa-handshake"></i> 6. Missing Soft Skills</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            {% for skill in review_data.missing_soft_skills|default:"" %}
+                            <li class="list-group-item">{{ skill }}</li>
+                            {% empty %}
+                            <li class="list-group-item text-muted">Soft skills well-covered</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 7. Suitable Job Roles -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-briefcase"></i> 7. Suitable Job Roles</h5>
+            </div>
+            <div class="card-body">
+                {% for role in review_data.suitable_roles|default:"" %}
+                <div class="border-bottom pb-3 mb-3">
+                    <h6 class="fw-bold">{{ role.title }} <span class="badge bg-success">{{ role.company }}</span></h6>
+                    <p class="text-muted mb-2">{{ role.why_fits }}</p>
+                    {{ role.key_skills|join:", " }}
+                </div>
+                {% empty %}
+                <p class="text-muted">Matching fresher roles will appear here based on your skills.</p>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- 8. Resume Improvements -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-light text-dark">
+                <h5><i class="fas fa-edit"></i> 8. Resume Improvement Suggestions</h5>
+            </div>
+            <div class="card-body">
+                <ol class="list-decimal ps-3">
+                    {% for suggestion in review_data.resume_improvements|default:"" %}
+                    <li>{{ suggestion }}</li>
+                    {% endfor %}
+                </ol>
+            </div>
+        </div>
+        
+        <!-- 9. Skills to Learn -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-tools"></i> 9. Skills Improvement Suggestions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    {% for skill in review_data.skills_improve|default:"" %}
+                    <div class="col-md-6 col-lg-4">
+                        <span class="badge bg-gradient-primary w-100 p-3 text-start d-block">{{ skill }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- 10. Project Suggestions -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-project-diagram"></i> 10. Project Suggestions</h5>
+            </div>
+            <div class="card-body">
+                {% for project in review_data.projects|default:"" %}
+                <div class="card mb-3 border-left-primary border-4">
+                    <div class="card-body">
+                        <h6 class="card-title fw-bold">{{ project.title }}</h6>
+                        <p class="card-text">{{ project.description }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <i class="fas fa-lightbulb fa-3x text-muted mb-3"></i>
+                    <h6 class="text-muted">Build 2-3 hands-on projects matching your field</h6>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- 11. 60-Day Plan -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-dark text-white">
+                <h5><i class="fas fa-calendar-check"></i> 11. 60-Day Improvement Plan</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card bg-light h-100 border-0">
+                            <div class="card-body text-center">
+                        <h6 class="text-primary fw-bold">Weeks 1–2</h6>
+                        {{ review_data.day60_plan.weeks_1_2|default:"Plan TBD" }}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-light h-100 border-0">
+                    <div class="card-body text-center">
+                        <h6 class="text-success fw-bold">Weeks 3–4</h6>
+                        {{ review_data.day60_plan.weeks_3_4|default:"Plan TBD" }}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-light h-100 border-0">
+                    <div class="card-body text-center">
+                        <h6 class="text-info fw-bold">Weeks 5–8</h6>
+                        {{ review_data.day60_plan.weeks_5_8|default:"Plan TBD" }}
+                    </div>
+                </div>
+            </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 12. Final Verdict -->
+        <div class="card shadow-lg mb-5">
+            <div class="card-header bg-gradient-danger text-white text-center py-4">
+                <h3 class="mb-0"><i class="fas fa-flag-checkered me-3"></i>12. Final Verdict</h3>
+            </div>
+            <div class="card-body text-center p-5">
+{% if review_data.job_ready|default:False %}
+                    <i class="fas fa-trophy fa-5x text-success mb-4"></i>
+                    <h2 class="display-4 fw-bold text-success mb-3">Job Ready! 🎉</h2>
+                    <p class="lead text-success">Your profile matches entry-level requirements. Start applying!</p>
+                {% else %}
+                    <i class="fas fa-tools fa-5x text-warning mb-4"></i>
+                    <h2 class="display-4 fw-bold text-warning mb-3">Almost Ready</h2>
+                    <p class="lead text-warning">Targeted improvements will make you competitive.</p>
+                {% endif %}
+                <div class="alert alert-info mt-4">
+                    <strong>Single Most Important Improvement:</strong><br>
+{{ review_data.most_important|default:"Focus on skill gaps first" }}
+                </div>
+                <div class="mt-4">
+                    <a href="{% url 'analyzer:study_plans_list' %}" class="btn btn-success btn-lg me-3">
+                        <i class="fas fa-rocket"></i> Start Study Plan
+                    </a>
+                    <a href="{% url 'analyzer:resume_upload' %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-upload"></i> New Analysis
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <div class="alert alert-warning text-center py-5">
+            <h4><i class="fas fa-exclamation-triangle me-3"></i>No Analysis Available</h4>
+            <p class="lead">Upload a PDF resume or use <a href="{% url 'analyzer:manual_resume_analysis' %}">Manual Analysis</a>.</p>
+            <a href="{% url 'analyzer:resume_upload' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-upload"></i> Upload Resume
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if matched_skills %}
+    <!-- Legacy Skills Preview -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h4>Detected Skills Preview</h4>
+            <div class="row">
+                {% for skill in matched_skills %}
+                <div class="col-md-4 col-lg-3 mb-3">
+                    <div class="card skill-preview">
+                        <div class="card-body text-center">
+                            <h6>{{ skill.skill_text }}</h6>
+                            <div class="progress mb-2" style="height: 20px;">
+                                <div class="progress-bar bg-primary" style="width: {{ skill.confidence }}%;">
+                                    {{ skill.confidence|floatformat:0 }}%
+                                </div>
+                            </div>
+                            {% if skill.matched %}<span class="badge bg-success">DB Match</span>{% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Resume Info -->
+    {% if resume %}
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6>Resume Details</h6>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong>Uploaded:</strong> {{ resume.upload_date|date:"M d, Y H:i" }}<br>
+                            <strong>Status:</strong> 
+                            <span class="badge bg-{% if resume.processed %}success{% else %}info{% endif %}">
+                                {% if resume.processed %}Analyzed{% else %}Processing{% endif %}
+                            </span>
+                        </div>
+                        <div class="col-md-4">
+                            {% if resume.processing_error %}
+                            <strong>Error:</strong> <span class="text-danger">{{ resume.processing_error|truncatewords:10 }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <a href="{{ resume.resume_file.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                <i class="fas fa-download"></i> Download PDF
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.structured-review .card {
+    transition: transform 0.2s;
+}
+.structured-review .card:hover {
+    transform: translateY(-2px);
+}
+.skill-preview {
+    transition: all 0.3s;
+}
+.skill-preview:hover {
+    transform: scale(1.02);
+}
+.bg-purple {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+</style>
+{% endblock %}

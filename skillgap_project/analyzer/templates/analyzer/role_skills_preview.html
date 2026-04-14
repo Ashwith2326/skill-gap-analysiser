@@ -1,0 +1,119 @@
+<div class="skills-preview-modal" id="skillsModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="modalRoleTitle">Loading...</h3>
+      <span class="close-modal">&times;</span>
+    </div>
+    <div class="modal-body">
+      <p><strong>Total Required Skills:</strong> <span id="totalSkills">0</span></p>
+      {% if skills %}
+        <div class="skills-grid">
+          {% for skill in skills %}
+            <div class="skill-card {{ skill.proficiency|lower }}">
+              <div class="skill-header">
+                <strong>{{ skill.name }}</strong>
+                {% if skill.mandatory %}
+                  <span class="mandatory-star">⭐ Mandatory</span>
+                {% else %}
+                  <span class="optional">Optional</span>
+                {% endif %}
+              </div>
+              <div class="skill-meta">
+                <span class="proficiency-badge">{{ skill.proficiency }}</span>
+                <span class="category">{{ skill.category }}</span>
+              </div>
+              <p class="skill-desc">{{ skill.description }}</p>
+            </div>
+          {% empty %}
+            <p>No skills required for this role.</p>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div id="skillsList"></div>
+      {% endif %}
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary">Start Learning These Skills</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.skills-preview-modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+}
+.modal-content {
+  background: white;
+  margin: 5% auto;
+  padding: 0;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.close-modal {
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #999;
+}
+.close-modal:hover { color: #000; }
+.modal-body { padding: 20px; }
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 15px;
+}
+.skill-card {
+  padding: 15px;
+  border-radius: 8px;
+  border-left: 4px solid #007bff;
+}
+.skill-card.basic { border-left-color: #6c757d; }
+.skill-card.intermediate { border-left-color: #007bff; }
+.skill-card.expert { border-left-color: #28a745; }
+.skill-header { margin-bottom: 10px; }
+.mandatory-star {
+  background: #ffc107;
+  color: #000;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.8em;
+  margin-left: 10px;
+}
+.optional { color: #6c757d; font-size: 0.8em; }
+.proficiency-badge {
+  background: #f0f0f0;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 0.8em;
+  font-weight: bold;
+}
+.category { color: #666; font-size: 0.9em; }
+.skill-desc { margin: 10px 0 0 0; font-size: 0.9em; color: #555; }
+.modal-footer {
+  padding: 15px 20px;
+  border-top: 1px solid #eee;
+  text-align: right;
+}
+@media (max-width: 768px) {
+  .modal-content { width: 95%; margin: 10% auto; }
+  .skills-grid { grid-template-columns: 1fr; }
+}
+</style>

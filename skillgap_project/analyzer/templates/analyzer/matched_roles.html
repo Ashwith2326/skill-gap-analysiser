@@ -1,0 +1,51 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Matching Roles - Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Matching Roles for {{ user.username }}</h1>
+    <p>Based on your saved skills, here are job roles ordered by match percentage.</p>
+
+    {% if matched_roles %}
+        <div class="roles-list">
+            {% for item in matched_roles %}
+                <div class="role-card">
+                    <h3><a href="{% url 'analyzer:company_detail' item.company.id %}">{{ item.company.name }}</a> — {{ item.job_role.title }}</h3>
+                    <p><strong>Match:</strong> {{ item.match_percent }}% ({{ item.matched_count }}/{{ item.total_required }})</p>
+                    {% if item.missing_skills %}
+                        <p><strong>Missing skills:</strong>
+                            {% for s in item.missing_skills %}
+                                {{ s.name }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </p>
+                    {% else %}
+                        <p><strong>All required skills matched.</strong></p>
+                    {% endif %}
+
+                    <form method="post" action="{% url 'analyzer:select_role' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="job_role" value="{{ item.job_role.id }}">
+                        <button type="submit" class="btn btn-primary">Analyze This Role</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No matching roles found. Try adding more skills or click <a href="{% url 'analyzer:dashboard' %}">back to dashboard</a>.</p>
+    {% endif %}
+
+    <p><a href="{% url 'analyzer:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a></p>
+</div>
+
+<style>
+.role-card {
+    margin: 12px 0;
+    padding: 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fff;
+}
+.roles-list { display: grid; gap: 12px; }
+</style>
+{% endblock %}

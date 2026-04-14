@@ -1,0 +1,10 @@
+Django==4.2.16
+djangorestframework==3.14.0
+python-decouple==3.8
+pypdf==5.0.1
+scikit-learn==1.5.1
+numpy==1.26.4
+pandas==2.2.2
+Pillow==10.4.0
+requests==2.32.3
+# spacy==3.5.0 removed - Windows compilation error (blis failed); use lighter alternatives or conda for ML

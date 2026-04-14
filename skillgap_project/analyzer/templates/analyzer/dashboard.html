@@ -1,0 +1,499 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Skills - Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div>
+            <h1>👨‍🎓 Welcome, {{ user.username }}!</h1>
+            <p>Select your current skills below</p>
+        </div>
+        <div class="user-info">
+            <p><strong>{{ student.get_year_display }}</strong> - {{ student.get_department_display }}</p>
+            <p>CGPA: {{ student.cgpa }}</p>
+        </div>
+    </div>
+
+    <!-- Form to select skills -->
+<form method="POST" action="{% url 'analyzer:save_skills' %}" id="skillsForm" class="skills-form">
+        {% csrf_token %}
+
+        <!-- Skills grouped by category -->
+        {% for category, skills in skills_by_category.items %}
+            <div class="skill-category">
+                <h2 class="category-title">📌 {{ category }}</h2>
+                <div class="skills-grid">
+                    {% for skill in skills %}
+                        <div class="skill-item">
+                            <div class="skill-checkbox">
+                                <input type="checkbox" 
+                                       id="skill_{{ skill.id }}"
+                                       name="skills" 
+                                       value="{{ skill.id }}"
+                                       {% if skill.id in student_skills %}checked{% endif %}
+                                       data-difficulty="{{ skill.difficulty_level }}">
+                                <label for="skill_{{ skill.id }}">
+                                    <strong>{{ skill.name }}</strong>
+                                    <span class="difficulty-badge difficulty-{{ skill.difficulty_level|lower }}">
+                                        {{ skill.get_difficulty_level_display }}
+                                    </span>
+                                </label>
+                            </div>
+                            
+                            <!-- Proficiency selector (appears when checked) -->
+                            <div class="proficiency-selector" id="prof_{{ skill.id }}" style="display:none;">
+                                <label>Your Proficiency:</label>
+                                <select name="proficiency_{{ skill.id }}" class="proficiency-select">
+                                    {% for value, label in proficiency_choices %}
+                                        <option value="{{ value }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- DSA Language Selector (appears when DSA is checked) -->
+                            {% if 'DSA' in skill.name %}
+                            <div class="dsa-language-selector" id="dsa_lang_{{ skill.id }}" style="display:none;">
+                                <label>Select DSA Language:</label>
+                                <select name="dsa_language_{{ skill.id }}" class="dsa-language-select" id="dsa_select_{{ skill.id }}">
+                                    <option value="">-- Choose a Language --</option>
+                                    {% for lang in dsa_languages %}
+                                        <option value="{{ lang }}">{{ lang }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Companies hiring for DSA (shows when language is selected) -->
+                            <div class="dsa-companies-section" id="dsa_companies_{{ skill.id }}" style="display:none;">
+                                <h4>Companies hiring for DSA:</h4>
+                                <div class="companies-list" id="companies_list_{{ skill.id }}">
+                                    <!-- Companies will be populated here -->
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <p class="skill-description">{{ skill.description|truncatewords:15 }}</p>
+                        </div>
+                    {% empty %}
+                        <p class="no-skills">No skills in this category yet</p>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+
+        <!-- Custom Skills Section -->
+        <div class="custom-skills-section">
+            <h2 class="category-title">➕ Add Your Own Skills</h2>
+            <p class="section-description">Don't see your skill? Add it here!</p>
+            
+            <div id="custom-skills-container">
+                <!-- Custom skill inputs will be added here dynamically -->
+            </div>
+            
+            <button type="button" id="add-custom-skill-btn" class="btn btn-secondary">
+                + Add Another Skill
+            </button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="form-actions">
+            <div class="button-group">
+                <button type="submit" name="action" value="save" class="btn btn-success btn-large">
+                    ✓ Save Skills
+                </button>
+                <button type="submit" name="action" value="save_continue" class="btn btn-primary btn-large">
+                    ✓ Save & Continue to Role Selection
+                </button>
+                <button type="submit" name="action" value="save_show_roles" class="btn btn-info btn-large">
+                    ✓ Save & Show Matching Roles
+                </button>
+            </div>
+            <p class="form-hint">
+                💡 <strong>Tip:</strong> Select skills you are confident about. 
+                You can update this anytime.
+            </p>
+        </div>
+    </form>
+
+    <!-- Info Box -->
+    <div class="info-section">
+        <h3>📋 How It Works</h3>
+        <ol>
+            <li><strong>Select Skills:</strong> Choose skills you currently possess</li>
+            <li><strong>Rate Proficiency:</strong> Indicate your level (Basic/Intermediate/Expert)</li>
+            <li><strong>Select Role:</strong> Choose a job role and company</li>
+            <li><strong>Get Report:</strong> See your skill gaps and learning recommendations</li>
+        </ol>
+    </div>
+</div>
+
+<!-- JavaScript to show/hide proficiency selector and manage custom skills -->
+<script>
+    // Handle pre-defined skill checkboxes
+    document.querySelectorAll('input[name="skills"]').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const profDiv = document.getElementById('prof_' + this.value);
+            const dsaLangDiv = document.getElementById('dsa_lang_' + this.value);
+            
+            if (this.checked) {
+                if (profDiv) profDiv.style.display = 'block';
+                if (dsaLangDiv) dsaLangDiv.style.display = 'block';
+            } else {
+                if (profDiv) profDiv.style.display = 'none';
+                if (dsaLangDiv) dsaLangDiv.style.display = 'none';
+                const companiesDiv = document.getElementById('dsa_companies_' + this.value);
+                if (companiesDiv) companiesDiv.style.display = 'none';
+            }
+        });
+        
+        // Initialize on page load
+        if (checkbox.checked) {
+            const profDiv = document.getElementById('prof_' + checkbox.value);
+            const dsaLangDiv = document.getElementById('dsa_lang_' + checkbox.value);
+            if (profDiv) profDiv.style.display = 'block';
+            if (dsaLangDiv) dsaLangDiv.style.display = 'block';
+        }
+    });
+
+    // Handle DSA language selection
+    document.querySelectorAll('select[class="dsa-language-select"]').forEach(select => {
+        select.addEventListener('change', function() {
+            const skillId = this.id.replace('dsa_select_', '');
+            const selectedLang = this.value;
+            const companiesDiv = document.getElementById('dsa_companies_' + skillId);
+            const companiesList = document.getElementById('companies_list_' + skillId);
+            
+            if (selectedLang && companiesDiv && companiesList) {
+                // Show sample companies for the selected language
+                fetch(`/api/dsa-companies/?language=${encodeURIComponent(selectedLang)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        companiesList.innerHTML = '';
+                        if (data.companies && data.companies.length > 0) {
+                            data.companies.forEach(company => {
+                                const companyEl = document.createElement('div');
+                                companyEl.className = 'company-item';
+                                const companyLink = `<a href="/company/${company.id}/" class="company-link">${company.name}</a>`;
+                                companyEl.innerHTML = `
+                                    <strong>${companyLink}</strong><br>
+                                    <small>Roles: ${company.roles.join(', ')}</small>
+                                `;
+                                companiesList.appendChild(companyEl);
+                            });
+                            companiesDiv.style.display = 'block';
+                        } else {
+                            companiesDiv.style.display = 'none';
+                        }
+                    })
+                    .catch(error => {
+                        console.log('Note: API endpoint not available yet');
+                        // Show mock data if API is not available
+                        companiesList.innerHTML = '<p>Companies and roles will be shown here based on selected language.</p>';
+                        companiesDiv.style.display = 'block';
+                    });
+            }
+        });
+    });
+
+    // Handle custom skills
+    let customSkillCount = 0;
+    const container = document.getElementById('custom-skills-container');
+    const addBtn = document.getElementById('add-custom-skill-btn');
+
+    function createCustomSkillInput() {
+        const skillDiv = document.createElement('div');
+        skillDiv.className = 'custom-skill-input-group';
+        skillDiv.innerHTML = `
+            <div class="custom-skill-row">
+                <input type="text" 
+                       name="custom_skills" 
+                       class="form-control custom-skill-name"
+                       placeholder="Enter skill name (e.g., AWS, Docker, Kubernetes)"
+                       maxlength="100">
+                <select name="custom_proficiency_${customSkillCount}" class="form-control custom-skill-proficiency">
+                    <option value="Basic">Basic Knowledge</option>
+                    <option value="Intermediate" selected>Intermediate Level</option>
+                    <option value="Expert">Expert Level</option>
+                </select>
+                <button type="button" class="btn btn-danger btn-sm remove-custom-skill" title="Remove skill">
+                    ✕
+                </button>
+            </div>
+        `;
+        
+        const removeBtn = skillDiv.querySelector('.remove-custom-skill');
+        removeBtn.addEventListener('click', function() {
+            skillDiv.remove();
+        });
+        
+        container.appendChild(skillDiv);
+        customSkillCount++;
+    }
+
+    // Add first custom skill input on page load
+    createCustomSkillInput();
+
+    // Add more custom skill inputs when "Add Another Skill" button is clicked
+    addBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        createCustomSkillInput();
+    });
+</script>
+
+<style>
+    .skills-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+        margin: 20px 0;
+    }
+
+    .skill-item {
+        padding: 15px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        background: #f9f9f9;
+    }
+
+    .skill-checkbox input[type="checkbox"] {
+        margin-right: 10px;
+    }
+
+    .difficulty-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 0.8em;
+        margin-left: 10px;
+    }
+
+    .difficulty-beginner {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .difficulty-intermediate {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .difficulty-advanced {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .proficiency-selector {
+        margin-top: 10px;
+        padding: 10px;
+        background: white;
+        border-left: 3px solid #007bff;
+    }
+
+    /* Custom Skills Section Styles */
+    .custom-skills-section {
+        margin-top: 40px;
+        padding: 20px;
+        background: #f0f8ff;
+        border-radius: 8px;
+        border-left: 4px solid #28A745;
+    }
+    .company-link {
+        color: #007bff;
+        text-decoration: none;
+    }
+    .company-link:hover {
+        text-decoration: underline;
+    }
+
+    .section-description {
+        color: #666;
+        margin-bottom: 20px;
+        font-size: 0.95em;
+    }
+
+    #custom-skills-container {
+        margin-bottom: 15px;
+    }
+
+    .custom-skill-input-group {
+        margin-bottom: 12px;
+    }
+
+    .custom-skill-row {
+        display: grid;
+        grid-template-columns: 2fr 1.5fr auto;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .custom-skill-name {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.95em;
+    }
+
+    .custom-skill-name:focus {
+        outline: none;
+        border-color: #28A745;
+        box-shadow: 0 0 5px rgba(40, 167, 69, 0.2);
+    }
+
+    .custom-skill-proficiency {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.95em;
+    }
+
+    .remove-custom-skill {
+        padding: 8px 12px;
+        font-size: 1em;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        border: none;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.95em;
+    }
+
+    .btn-secondary:hover {
+        background: #5a6268;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        border: none;
+        color: white;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+
+    .btn-danger:hover {
+        background: #c82333;
+    }
+
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.85em;
+    }
+
+    .form-actions {
+        margin-top: 40px;
+        text-align: center;
+    }
+
+    .button-group {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .btn-large {
+        padding: 12px 40px;
+        font-size: 1.1em;
+    }
+
+    .btn-primary {
+        background: #007bff;
+        border: none;
+        color: white;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: background 0.3s;
+    }
+
+    .btn-primary:hover {
+        background: #0056b3;
+    }
+
+    .btn-success {
+        background: #28A745;
+        border: none;
+        color: white;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: background 0.3s;
+    }
+
+    .btn-success:hover {
+        background: #218838;
+    }
+
+    /* DSA-specific styles */
+    .dsa-language-selector {
+        margin-top: 10px;
+        padding: 12px;
+        background: #fff9e6;
+        border-left: 3px solid #ff9800;
+        border-radius: 4px;
+    }
+
+    .dsa-language-selector label {
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .dsa-language-select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.95em;
+        background: white;
+        cursor: pointer;
+    }
+
+    .dsa-language-select:focus {
+        outline: none;
+        border-color: #ff9800;
+        box-shadow: 0 0 5px rgba(255, 152, 0, 0.2);
+    }
+
+    .dsa-companies-section {
+        margin-top: 15px;
+        padding: 15px;
+        background: #f0f7ff;
+        border-left: 3px solid #2196F3;
+        border-radius: 4px;
+    }
+
+    .dsa-companies-section h4 {
+        margin: 0 0 12px 0;
+        color: #1976D2;
+        font-size: 0.95em;
+    }
+
+    .companies-list {
+        display: grid;
+        gap: 10px;
+    }
+
+    .company-item {
+        background: white;
+        padding: 12px;
+        border-radius: 4px;
+        border-left: 3px solid #2196F3;
+        font-size: 0.9em;
+    }
+
+    .company-item strong {
+        color: #1976D2;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .company-item small {
+        color: #666;
+    }
+</style>
+{% endblock %}

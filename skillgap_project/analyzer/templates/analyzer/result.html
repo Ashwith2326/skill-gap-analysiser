@@ -1,0 +1,179 @@
+{% extends 'analyzer/base.html' %}
+
+{% block title %}Career Skills Breakdown - {{ job_role.title }} @ {{ company.name }}{% endblock %}
+
+{% block content %}
+<div class="career-report">
+    <div class="report-header">
+        <h1>🎯 Complete Career Skills Breakdown</h1>
+        <p><strong>{{ job_role.title }}</strong> | {{ company.name }} | {{ company_type|title }}</p>
+        <div class="readiness-score">
+            <span class="score">{{ analysis.placement_readiness|floatformat:0 }}%</span>
+            <span class="status status-{{ analysis.risk_level|lower }}">Placement Readiness</span>
+        </div>
+    </div>
+
+    <!-- 1. Role Overview -->
+    <section class="report-section">
+        <h2>1. Role Overview</h2>
+        {{ analysis.1_role_overview|linebreaks }}
+    </section>
+
+    <!-- 2. Must-Have Technical Skills -->
+    <section class="report-section">
+        <h2>2. Must-Have Technical Skills</h2>
+        {% for skill in analysis.2_must_have_technical %}
+            <div class="skill-detail">
+                <h4>{{ skill.name }}</h4>
+                <p><strong>Why important:</strong> {{ skill.why }}</p>
+                <p><strong>Used in real work:</strong> {{ skill.usage }}</p>
+            </div>
+        {% endfor %}
+    </section>
+
+    <!-- 3. Good-to-Have Skills -->
+    <section class="report-section">
+        <h2>3. Good-to-Have Skills</h2>
+        <ul>
+            {% for skill in analysis.3_good_to_have %}
+                <li>{{ skill }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <!-- 4. Tools & Technologies -->
+    <section class="report-section">
+        <h2>4. Tools & Technologies</h2>
+        <ul>
+{% for tool, purpose in analysis['4_tools_technologies'] %}
+                <li><strong>{{ tool }}</strong> → {{ purpose }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <!-- 5. Company-Specific Expectations -->
+    <section class="report-section">
+        <h2>5. Company-Specific Expectations</h2>
+        <div class="expectations-grid">
+            <div class="expectation-card startup">
+                <h4>Startup</h4>
+                <p>{{ analysis.5_company_expectations.Startup }}</p>
+            </div>
+            <div class="expectation-card mnc">
+                <h4>MNC</h4>
+                <p>{{ analysis.5_company_expectations.MNC }}</p>
+            </div>
+            <div class="expectation-card product">
+                <h4>Product-based</h4>
+                <p>{{ analysis.5_company_expectations.Product_based }}</p>
+            </div>
+            <div class="expectation-card service">
+                <h4>Service-based</h4>
+                <p>{{ analysis.5_company_expectations.Service_based }}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Soft Skills Required -->
+    <section class="report-section">
+        <h2>6. Soft Skills Required</h2>
+        <ul class="soft-skills">
+            {% for skill in analysis.6_soft_skills %}
+                <li>
+                    <strong>{{ skill }}</strong>
+                    <small>Essential for team collaboration and interviews</small>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <!-- 7. Skill Gap Analysis -->
+    <section class="report-section">
+        <h2>7. Skill Gap Analysis</h2>
+        <div class="gap-table">
+            <table>
+                <tr>
+                    <th>Matching Skills</th>
+                    <th>Missing Skills</th>
+                    <th>Partial Matches</th>
+                    <th>Your Level</th>
+                </tr>
+                <tr>
+                    <td><strong>{{ analysis.7_skill_gap_analysis.matching_skills }}</strong></td>
+                    <td><strong>{{ analysis.7_skill_gap_analysis.missing_skills }}</strong></td>
+                    <td><strong>{{ analysis.7_skill_gap_analysis.partial_matches }}</strong></td>
+                    <td><strong>{{ analysis.7_skill_gap_analysis.skill_level }}</strong></td>
+                </tr>
+            </table>
+        </div>
+    </section>
+
+    <!-- 8. Learning Roadmap -->
+    <section class="report-section">
+        <h2>8. Learning Roadmap (STEP-BY-STEP)</h2>
+        <ol class="roadmap-steps">
+            {% for step in analysis.8_learning_roadmap %}
+                <li>{{ step }}</li>
+            {% endfor %}
+        </ol>
+    </section>
+
+    <!-- 9. Real Project Expectations -->
+    <section class="report-section">
+        <h2>9. Real Project Expectations</h2>
+        <ul>
+            {% for project in analysis.9_project_expectations %}
+                <li>{{ project }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <!-- 10. Final Hiring Tips -->
+    <section class="report-section highlight">
+        <h2>10. Final Hiring Tips</h2>
+        <div class="tips-grid">
+            {% for tip in analysis.10_hiring_tips %}
+                <div class="tip-card">
+                    {{ tip }}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="report-actions">
+        <a href="{% url 'analyzer:dashboard' %}" class="btn btn-primary">← Update Skills</a>
+        <a href="{% url 'analyzer:select_role' %}" class="btn btn-secondary">New Analysis</a>
+        <button onclick="window.print()" class="btn btn-success">📄 Print/Save PDF</button>
+    </div>
+</div>
+
+<style>
+.career-report { max-width: 1200px; margin: 0 auto; padding: 20px; }
+.report-header { text-align: center; margin-bottom: 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 15px; }
+.readiness-score { margin-top: 15px; }
+.score { font-size: 4em; font-weight: bold; display: block; }
+.status { font-size: 1.2em; opacity: 0.9; }
+
+.report-section { background: white; margin: 25px 0; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-left: 6px solid #007bff; }
+.report-section h2 { color: #333; border-bottom: 3px solid #007bff; padding-bottom: 10px; margin-bottom: 20px; }
+.skill-detail { background: #f8f9fa; padding: 15px; margin: 15px 0; border-radius: 8px; border-left: 4px solid #28a745; }
+.expectations-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+.expectation-card { background: #f8f9fa; padding: 20px; border-radius: 8px; text-align: center; }
+.expectation-card h4 { margin-top: 0; color: #007bff; }
+.gap-table table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+.gap-table th, .gap-table td { padding: 12px; text-align: center; border: 2px solid #dee2e6; }
+.gap-table th { background: #007bff; color: white; }
+.roadmap-steps { background: linear-gradient(to right, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 10px; }
+.roadmap-steps li { margin: 10px 0; font-size: 1.1em; }
+.tips-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+.tip-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+.report-actions { text-align: center; margin: 40px 0; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+
+@media (max-width: 768px) {
+    .expectations-grid, .tips-grid { grid-template-columns: 1fr; }
+    .report-actions { flex-direction: column; align-items: center; }
+}
+</style>
+
+{% endblock %}
+

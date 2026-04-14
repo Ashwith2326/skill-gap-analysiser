@@ -1,0 +1,88 @@
+{% extends "analyzer/base.html" %}
+{% load static %}
+
+{% block title %}Manual Resume Analysis | Skill Gap Analyzer{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-gradient-primary text-white text-center py-4">
+                    <h2 class="mb-1"><i class="fas fa-file-text me-3"></i>Manual Resume Analysis</h2>
+                    <p class="mb-0 opacity-75">Paste your resume details for instant career coaching</p>
+                </div>
+                <div class="card-body p-5">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row g-4">
+                            <div class="col-md-12">
+                                {{ form.resume_text.label_tag }}
+                                {{ form.resume_text }}
+                                <small class="form-text text-muted">{{ form.resume_text.help_text }}</small>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                {{ form.graduation_year.label_tag }}
+                                {{ form.graduation_year }}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.current_year.label_tag }}
+                                {{ form.current_year }}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.degree.label_tag }}
+                                {{ form.degree }}
+                                <small class="form-text text-muted">{{ form.degree.help_text }}</small>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                {{ form.skills.label_tag }}
+                                {{ form.skills }}
+                                <small class="form-text text-muted">{{ form.skills.help_text }}</small>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                {{ form.projects.label_tag }}
+                                {{ form.projects }}
+                                <small class="form-text text-muted">{{ form.projects.help_text }}</small>
+                            </div>
+                            
+                            <div class="col-12">
+                                {{ form.experience.label_tag }}
+                                {{ form.experience }}
+                                <small class="form-text text-muted">{{ form.experience.help_text }}</small>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-5">
+                            <button type="submit" class="btn btn-primary btn-lg px-5 py-3">
+                                <i class="fas fa-magic me-2"></i>Analyze My Resume
+                            </button>
+                            <a href="{% url 'analyzer:resume_upload' %}" class="btn btn-outline-secondary btn-lg px-5 py-3 ms-3">
+                                <i class="fas fa-upload me-2"></i>Upload PDF Instead
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <a href="{% url 'analyzer:dashboard' %}" class="btn btn-link">
+                    ← Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
